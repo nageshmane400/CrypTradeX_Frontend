@@ -24,7 +24,12 @@ export const sendMessage = ({prompt,jwt}) => async (dispatch) => {
     });
     console.log("get success ans",data)
   } catch (error) {
-    dispatch({ type: CHAT_BOT_FAILURE, payload: error });
+    const errorMessage =
+      error.response?.data?.error ||
+      error.response?.data?.message ||
+      error.message ||
+      "Failed to get response";
+    dispatch({ type: CHAT_BOT_FAILURE, payload: errorMessage });
     console.log(error);
   }
 };

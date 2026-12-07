@@ -669,6 +669,15 @@ const Home = () => {
                       </div>
                     </div>
                   )}
+                  {chatBot.error && (
+                    <div className="self-start">
+                      <div className="bg-destructive/15 text-destructive text-sm py-2 px-4 rounded-md">
+                        {typeof chatBot.error === "string"
+                          ? chatBot.error
+                          : "Failed to get a response from AI Assistant."}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </ScrollArea>
 

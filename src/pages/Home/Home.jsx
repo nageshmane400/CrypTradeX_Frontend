@@ -410,12 +410,9 @@ const Home = () => {
     }
   }, [chatBot.messages]);
 
-  if (coin.loading) {
-    return <SpinnerBackdrop />;
-  }
-
   return (
     <ParallaxBackground>
+      {coin.loading && coin.coinList.length === 0 && <SpinnerBackdrop />}
       <div className="min-h-screen">
         {/* Hero Section */}
         <HeroSection
@@ -473,7 +470,12 @@ const Home = () => {
                       </Button>
                     </div>
                   </CardHeader>
-                  <CardContent className="p-0">
+                  <CardContent className="p-0 relative">
+                    {coin.loading && (
+                      <div className="absolute inset-0 bg-background/60 backdrop-blur-[1px] z-10 flex items-center justify-center">
+                        <div className="w-8 h-8 border-4 border-t-primary border-muted rounded-full animate-spin" />
+                      </div>
+                    )}
                     <AssetTable
                       category={category}
                       coins={

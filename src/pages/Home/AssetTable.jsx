@@ -315,8 +315,8 @@ export function AssetTable({ coins, category }) {
   const navigate = useNavigate();
 
   return (
-    <Table className="px-5  border-t relative">
-      <ScrollArea className={category == "all" ? "h-[74vh]" : "h-[82vh]"}>
+    <ScrollArea className={category == "all" ? "h-[74vh] border-t" : "h-[82vh] border-t"}>
+      <Table className="px-5 relative">
         <TableHeader>
           <TableRow className="sticky top-0 left-0 right-0 bg-background">
             <TableHead className="py-4">Coin</TableHead>
@@ -329,7 +329,7 @@ export function AssetTable({ coins, category }) {
         </TableHeader>
 
         <TableBody className="">
-          {coins.map((item) => (
+          {coins?.map((item) => (
             <TableRow
             className="cursor-pointer"
               onClick={() => navigate(`/market/${item.id}`)}
@@ -341,7 +341,7 @@ export function AssetTable({ coins, category }) {
                 </Avatar>
                 <span> {item.name}</span>
               </TableCell>
-              <TableCell>{item.symbol.toUpperCase()}</TableCell>
+              <TableCell>{item.symbol?.toUpperCase()}</TableCell>
               <TableCell>{item.total_volume}</TableCell>
               <TableCell>{item.market_cap}</TableCell>
               <TableCell
@@ -359,7 +359,7 @@ export function AssetTable({ coins, category }) {
             </TableRow>
           ))}
         </TableBody>
-      </ScrollArea>
-    </Table>
+      </Table>
+    </ScrollArea>
   );
 }

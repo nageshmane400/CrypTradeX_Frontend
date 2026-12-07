@@ -51,7 +51,7 @@ const menu = [
     path: "/profile",
     icon: <PersonIcon className="h-6 w-6" />,
   },
-  
+
   { name: "Logout", path: "/", icon: <ExitIcon className="h-6 w-6" /> },
 ];
 const SideBar = () => {
@@ -64,14 +64,14 @@ const SideBar = () => {
 
   const visibleMenu = auth.user?.role === "ROLE_ADMIN"
     ? [
-        ...menu.slice(0, -1),
-        {
-          name: "Admin Withdrawals",
-          path: "/admin/withdrawal",
-          icon: <SettingsIcon className="h-6 w-6" />,
-        },
-        menu[menu.length - 1],
-      ]
+      ...menu.slice(0, -1),
+      {
+        name: "Admin Withdrawals",
+        path: "/admin/withdrawal",
+        icon: <SettingsIcon className="h-6 w-6" />,
+      },
+      menu[menu.length - 1],
+    ]
     : menu;
 
   const handleMenuClick = (item) => {

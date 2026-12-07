@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { AssetTable } from "./AssetTable";
 import { Button } from "@/components/ui/button";
 import StockChart from "../StockDetails/StockChart";
@@ -78,7 +79,7 @@ const ParallaxBackground = ({ children }) => {
   );
 };
 
-const HeroSection = () => {
+const HeroSection = ({ onGetStarted, onViewDashboard }) => {
   return (
     <motion.div 
       initial={{ opacity: 0, y: 50 }}
@@ -105,10 +106,10 @@ const HeroSection = () => {
                 and AI-powered insights all in one secure platform.
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
-                <Button size="lg" className="gap-2">
+                <Button size="lg" className="gap-2" onClick={onGetStarted}>
                   Get Started <ArrowUpRight size={18} />
                 </Button>
-                <Button size="lg" variant="outline" className="gap-2">
+                <Button size="lg" variant="outline" className="gap-2" onClick={onViewDashboard}>
                   View Dashboard
                 </Button>
               </div>
@@ -211,9 +212,9 @@ const StatsSection = () => {
   );
 };
 
-const FeaturesSection = () => {
+const FeaturesSection = ({ onTrackPortfolio, onViewAnalytics, onOpenChat }) => {
   return (
-    <div className="py-24 px-6 md:px-10 lg:px-16">
+    <div id="features-section" className="py-24 px-6 md:px-10 lg:px-16">
       <motion.div 
         initial={{ opacity: 0, y: 50 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -250,7 +251,7 @@ const FeaturesSection = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <Button variant="ghost" className="p-0 h-auto">
+                <Button variant="ghost" className="p-0 h-auto" onClick={onTrackPortfolio}>
                   Learn more <ArrowUpRight size={14} className="ml-1" />
                 </Button>
               </CardContent>
@@ -272,7 +273,7 @@ const FeaturesSection = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <Button variant="ghost" className="p-0 h-auto">
+                <Button variant="ghost" className="p-0 h-auto" onClick={onViewAnalytics}>
                   Learn more <ArrowUpRight size={14} className="ml-1" />
                 </Button>
               </CardContent>
@@ -294,7 +295,7 @@ const FeaturesSection = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <Button variant="ghost" className="p-0 h-auto">
+                <Button variant="ghost" className="p-0 h-auto" onClick={onOpenChat}>
                   Learn more <ArrowUpRight size={14} className="ml-1" />
                 </Button>
               </CardContent>
@@ -306,7 +307,7 @@ const FeaturesSection = () => {
   );
 };
 
-const CtaSection = () => {
+const CtaSection = ({ onOpenWallet, onExploreFeatures }) => {
   return (
     <div className="py-24 px-6 md:px-10 lg:px-16 bg-secondary/20">
       <motion.div 
@@ -325,10 +326,10 @@ const CtaSection = () => {
               Join thousands of users who trust our platform for their cryptocurrency management needs.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button size="lg" className="gap-2">
-                Create Account <ArrowUpRight size={18} />
+              <Button size="lg" className="gap-2" onClick={onOpenWallet}>
+                Go to Wallet <ArrowUpRight size={18} />
               </Button>
-              <Button size="lg" variant="outline" className="gap-2">
+              <Button size="lg" variant="outline" className="gap-2" onClick={onExploreFeatures}>
                 Explore Features
               </Button>
             </div>
@@ -341,11 +342,22 @@ const CtaSection = () => {
 
 const Home = () => {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const dashboardRef = useRef(null);
   const [page, setPage] = useState(1);
   const [category, setCategory] = useState("all");
   const { coin, chatBot, auth } = useSelector((store) => store);
   const [isBotRelease, setIsBotRelease] = useState(false);
   const [activeTab, setActiveTab] = useState("dashboard");
+
+  const scrollToDashboard = (tab = "dashboard") => {
+    setActiveTab(tab);
+    dashboardRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const scrollToFeatures = () => {
+    document.getElementById("features-section")?.scrollIntoView({ behavior: "smooth" });
+  };
 
   useEffect(() => {
     dispatch(fetchCoinList(page));
@@ -406,13 +418,16 @@ const Home = () => {
     <ParallaxBackground>
       <div className="min-h-screen">
         {/* Hero Section */}
-        <HeroSection />
+        <HeroSection
+          onGetStarted={() => navigate("/portfolio")}
+          onViewDashboard={() => scrollToDashboard("dashboard")}
+        />
         
         {/* Stats Section */}
         <StatsSection />
         
         {/* Dashboard Section */}
-        <div className="py-12 px-6 md:px-10 lg:px-16">
+        <div ref={dashboardRef} className="py-12 px-6 md:px-10 lg:px-16">
           <motion.div 
             initial={{ opacity: 0, y: 50 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -420,7 +435,7 @@ const Home = () => {
             viewport={{ once: true }}
             className="max-w-6xl mx-auto"
           >
-            <Tabs defaultValue="dashboard" className="w-full" onValueChange={setActiveTab}>
+            <Tabs value={activeTab} className="w-full" onValueChange={setActiveTab}>
               <div className="flex justify-between items-center mb-6">
                 <h2 className="text-2xl md:text-3xl font-bold">
                   Cryptocurrency Market
@@ -582,10 +597,17 @@ const Home = () => {
         </div>
         
         {/* Features Section */}
-        <FeaturesSection />
+        <FeaturesSection
+          onTrackPortfolio={() => navigate("/portfolio")}
+          onViewAnalytics={() => scrollToDashboard("chart")}
+          onOpenChat={() => setIsBotRelease(true)}
+        />
         
         {/* CTA Section */}
-        <CtaSection />
+        <CtaSection
+          onOpenWallet={() => navigate("/wallet")}
+          onExploreFeatures={scrollToFeatures}
+        />
         
         {/* Chat Bot */}
         <div className="fixed bottom-5 right-5 z-40 flex flex-col justify-end items-end gap-2">

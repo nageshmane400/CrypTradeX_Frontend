@@ -1,8 +1,11 @@
 import api from '@/Api/api';
+import { toast } from '@/components/ui/use-toast';
+import { getAssetDetails } from '../Assets/Action';
+import { getUserWallet } from '../Wallet/Action';
 import * as types from './ActionTypes';
 
 // Action Creators
-export const payOrder = ({jwt, orderData,amount}) => async (dispatch) => {
+export const payOrder = ({ jwt, orderData, amount }) => async (dispatch) => {
   dispatch({ type: types.PAY_ORDER_REQUEST });
 
   try {
@@ -17,12 +20,28 @@ export const payOrder = ({jwt, orderData,amount}) => async (dispatch) => {
       payload: response.data,
       amount
     });
-    console.log("order success",response.data)
+    dispatch(getUserWallet(jwt));
+    if (orderData?.coinId) {
+      dispatch(getAssetDetails({ coinId: orderData.coinId, jwt }));
+    }
+    toast({
+      title: `${orderData?.orderType || 'Trade'} Order Successful`,
+      description: `${orderData?.quantity} ${response.data?.orderItem?.coin?.symbol?.toUpperCase() || orderData?.coinId} ($${response.data?.price ?? amount})`,
+    });
   } catch (error) {
-    console.log("error",error)
+    const errorMessage =
+      error.response?.data?.error ||
+      error.response?.data?.message ||
+      error.message ||
+      'Order failed';
     dispatch({
       type: types.PAY_ORDER_FAILURE,
-      error: error.message,
+      error: errorMessage,
+    });
+    toast({
+      variant: 'destructive',
+      title: 'Trade Failed',
+      description: errorMessage,
     });
   }
 };
@@ -49,7 +68,7 @@ export const getOrderById = (jwt, orderId) => async (dispatch) => {
   }
 };
 
-export const getAllOrdersForUser = ({jwt, orderType, assetSymbol}) => async (dispatch) => {
+export const getAllOrdersForUser = ({ jwt, orderType, assetSymbol }) => async (dispatch) => {
   dispatch({ type: types.GET_ALL_ORDERS_REQUEST });
 
   try {
@@ -66,11 +85,11 @@ export const getAllOrdersForUser = ({jwt, orderType, assetSymbol}) => async (dis
     dispatch({
       type: types.GET_ALL_ORDERS_SUCCESS,
       payload: response.data,
-      
+
     });
     console.log("order success", response.data)
   } catch (error) {
-    console.log("error ",error)
+    console.log("error ", error)
     dispatch({
       type: types.GET_ALL_ORDERS_FAILURE,
       error: error.message,

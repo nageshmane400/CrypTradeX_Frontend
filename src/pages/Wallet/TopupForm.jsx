@@ -9,7 +9,7 @@ import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 
 const TopupForm = () => {
-  const [amount, setAmount] = useState();
+  const [amount, setAmount] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("RAZORPAY");
   const { wallet } = useSelector((store) => store);
   const dispatch = useDispatch();
@@ -19,14 +19,14 @@ const TopupForm = () => {
   };
 
   const handleSubmit = () => {
+    if (!amount || Number(amount) <= 0) return;
     dispatch(
       paymentHandler({
         jwt: localStorage.getItem("jwt"),
         paymentMethod,
-        amount,
+        amount: Number(amount),
       })
     );
-    console.log(amount, paymentMethod);
   };
   return (
     <div className="pt-10 space-y-5">
@@ -35,21 +35,26 @@ const TopupForm = () => {
         <Input
           onChange={handleChange}
           value={amount}
+          type="number"
+          min="1"
           className="py-7 text-lg"
           placeholder="$9999"
         />
       </div>
 
       <div>
-        <h1 className="pb-1">Select payment method</h1>
+        <h1 className="pb-2">Select payment method</h1>
         <RadioGroup
           onValueChange={(value) => {
             setPaymentMethod(value);
           }}
-          className="flex"
+          className="flex gap-4"
           defaultValue="RAZORPAY"
         >
-          <div className="flex items-center space-x-2 border p-3 px-5 rounded-md">
+          <Label
+            htmlFor="r1"
+            className="flex items-center space-x-3 border p-3 px-5 rounded-md cursor-pointer hover:border-primary"
+          >
             <RadioGroupItem
               icon={DotFilledIcon}
               iconClassName="h-8 w-8"
@@ -57,16 +62,14 @@ const TopupForm = () => {
               value="RAZORPAY"
               id="r1"
             />
-            <Label htmlFor="r1">
-              <div className="bg-white rounded-md px-5 py-2 w-32">
-                <img
-                  src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Razorpay_logo.svg/1200px-Razorpay_logo.svg.png"
-                  alt=""
-                />
-              </div>
-            </Label>
-          </div>
-          <div className="flex items-center space-x-2 rounded-md border p-3 px-5">
+            <span className="bg-white text-blue-700 font-bold text-lg rounded-md px-4 py-2 min-w-28 text-center">
+              Razorpay
+            </span>
+          </Label>
+          <Label
+            htmlFor="r2"
+            className="flex items-center space-x-3 rounded-md border p-3 px-5 cursor-pointer hover:border-primary"
+          >
             <RadioGroupItem
               icon={DotFilledIcon}
               className="h-9 w-9"
@@ -74,16 +77,10 @@ const TopupForm = () => {
               value="STRIPE"
               id="r2"
             />
-            <Label htmlFor="r2">
-              <div className="bg-white rounded-md px-5 py- w-32">
-                <img
-                  className="h-10"
-                  src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/Stripe_Logo%2C_revised_2016.svg/768px-Stripe_Logo%2C_revised_2016.svg.png"
-                  alt=""
-                />
-              </div>
-            </Label>
-          </div>
+            <span className="bg-white text-indigo-600 font-bold text-lg rounded-md px-4 py-2 min-w-28 text-center">
+              Stripe
+            </span>
+          </Label>
         </RadioGroup>
       </div>
       {wallet.loading ? (
@@ -91,7 +88,7 @@ const TopupForm = () => {
       ) : (
         <Button
           onClick={handleSubmit}
-          variant=""
+          disabled={!amount || Number(amount) <= 0}
           className="w-full py-7 text-xl"
         >
           Submit

@@ -8,14 +8,24 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import AccountVarificationForm from "./AccountVarificationForm";
 import { VerifiedIcon } from "lucide-react";
 import { enableTwoStepAuthentication, verifyOtp } from "@/Redux/Auth/Action";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { toast } from "@/components/ui/use-toast";
+import api from "@/Api/api";
 
 const Profile = () => {
   const { auth } = useSelector((store) => store);
   const dispatch = useDispatch();
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordLoading, setPasswordLoading] = useState(false);
 
   const handleEnableTwoStepVerification =(otp)=>{
     console.log("EnableTwoStepVerification",otp)
@@ -26,6 +36,52 @@ const Profile = () => {
     console.log("otp  - ",otp)
     dispatch(verifyOtp({jwt:localStorage.getItem("jwt"),otp}))
   }
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    if (newPassword.length < 8) {
+      toast({
+        variant: "destructive",
+        title: "Invalid Password",
+        description: "New password must be at least 8 characters long.",
+      });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast({
+        variant: "destructive",
+        title: "Password Mismatch",
+        description: "New password and confirm password do not match.",
+      });
+      return;
+    }
+    setPasswordLoading(true);
+    try {
+      await api.patch("/api/users/change-password", {
+        currentPassword,
+        newPassword,
+      });
+      toast({
+        title: "Password Updated",
+        description: "Your password has been changed successfully.",
+      });
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setChangePasswordOpen(false);
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to Update Password",
+        description:
+          error.response?.data?.error ||
+          error.response?.data?.message ||
+          error.message,
+      });
+    } finally {
+      setPasswordLoading(false);
+    }
+  };
   return (
     <div className="flex flex-col items-center mb-5">
       <div className="pt-10 w-full lg:w-[60%]">
@@ -85,7 +141,7 @@ const Profile = () => {
               
               <div>
                 <Dialog>
-                  <DialogTrigger>
+                  <DialogTrigger asChild>
                     <Button>Enabled Two Step Verification</Button>
                   </DialogTrigger>
                   <DialogContent className="">
@@ -117,7 +173,60 @@ const Profile = () => {
               </div> */}
               <div className="flex items-center">
                 <p className="w-[8rem]">Password :</p>
-                <Button variant="secondary">Change Password</Button>
+                <Dialog open={changePasswordOpen} onOpenChange={setChangePasswordOpen}>
+                  <DialogTrigger asChild>
+                    <Button variant="secondary">Change Password</Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle className="text-center">
+                        Change Password
+                      </DialogTitle>
+                    </DialogHeader>
+                    <form onSubmit={handleChangePassword} className="space-y-4 pt-2">
+                      <div className="space-y-2">
+                        <Label htmlFor="current-password">Current Password</Label>
+                        <Input
+                          id="current-password"
+                          type="password"
+                          value={currentPassword}
+                          onChange={(e) => setCurrentPassword(e.target.value)}
+                          placeholder="Enter current password"
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="new-password">New Password</Label>
+                        <Input
+                          id="new-password"
+                          type="password"
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          placeholder="Minimum 8 characters"
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="confirm-password">Confirm New Password</Label>
+                        <Input
+                          id="confirm-password"
+                          type="password"
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          placeholder="Re-enter new password"
+                          required
+                        />
+                      </div>
+                      <Button
+                        type="submit"
+                        className="w-full"
+                        disabled={passwordLoading}
+                      >
+                        {passwordLoading ? "Updating..." : "Update Password"}
+                      </Button>
+                    </form>
+                  </DialogContent>
+                </Dialog>
               </div>
             </CardContent>
           </Card>
@@ -161,9 +270,8 @@ const Profile = () => {
               </div>
               <div>
                 <Dialog>
-                  <DialogTrigger>
+                  <DialogTrigger asChild>
                     <Button>Verify Account</Button>
-                    
                   </DialogTrigger>
                   <DialogContent className="">
                     <DialogHeader className="">

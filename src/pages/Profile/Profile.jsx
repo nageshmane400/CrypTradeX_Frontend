@@ -8,24 +8,88 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import AccountVarificationForm from "./AccountVarificationForm";
-import { VerifiedIcon } from "lucide-react";
-import { enableTwoStepAuthentication, verifyOtp } from "@/Redux/Auth/Action";
+import { Pencil, VerifiedIcon } from "lucide-react";
+import {
+  enableTwoStepAuthentication,
+  updateUserProfile,
+  verifyOtp,
+} from "@/Redux/Auth/Action";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "@/components/ui/use-toast";
 import api from "@/Api/api";
 
 const Profile = () => {
   const { auth } = useSelector((store) => store);
   const dispatch = useDispatch();
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [profileForm, setProfileForm] = useState({
+    fullName: "",
+    mobile: "",
+    dateOfBirth: "",
+    nationality: "",
+    address: "",
+    city: "",
+    postcode: "",
+    country: "",
+    preferredCurrency: "USD",
+  });
+
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordLoading, setPasswordLoading] = useState(false);
+
+  const syncProfileFormFromUser = () => {
+    setProfileForm({
+      fullName: auth.user?.fullName || "",
+      mobile: auth.user?.mobile || "",
+      dateOfBirth: auth.user?.dateOfBirth || "",
+      nationality: auth.user?.nationality || "",
+      address: auth.user?.address || "",
+      city: auth.user?.city || "",
+      postcode: auth.user?.postcode || "",
+      country: auth.user?.country || "",
+      preferredCurrency: auth.user?.preferredCurrency || "USD",
+    });
+  };
+
+  useEffect(() => {
+    syncProfileFormFromUser();
+  }, [auth.user]);
+
+  const handleProfileChange = (field, value) => {
+    setProfileForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleSaveProfile = async (e) => {
+    e.preventDefault();
+    const updated = await dispatch(
+      updateUserProfile({
+        jwt: localStorage.getItem("jwt"),
+        profileData: profileForm,
+      })
+    );
+    if (updated) {
+      setIsEditingProfile(false);
+    }
+  };
+
+  const handleCancelEdit = () => {
+    syncProfileFormFromUser();
+    setIsEditingProfile(false);
+  };
 
   const handleEnableTwoStepVerification =(otp)=>{
     console.log("EnableTwoStepVerification",otp)
@@ -86,40 +150,188 @@ const Profile = () => {
     <div className="flex flex-col items-center mb-5">
       <div className="pt-10 w-full lg:w-[60%]">
         <Card>
-          <CardHeader className="pb-9">
+          <CardHeader className="pb-6 flex flex-row items-center justify-between">
             <CardTitle>Your Information</CardTitle>
+            {!isEditingProfile && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  syncProfileFormFromUser();
+                  setIsEditingProfile(true);
+                }}
+                className="gap-2"
+              >
+                <Pencil className="h-4 w-4" />
+                Edit Profile
+              </Button>
+            )}
           </CardHeader>
           <CardContent>
-            <div className="lg:flex gap-32">
-              <div className="space-y-7">
-                <div className="flex">
-                  <p className="w-[9rem]">Email : </p>
-                  <p className="text-gray-500">{auth.user?.email} </p>
+            {isEditingProfile ? (
+              <form onSubmit={handleSaveProfile} className="space-y-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="profile-email">Email</Label>
+                    <Input
+                      id="profile-email"
+                      value={auth.user?.email || ""}
+                      disabled
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="profile-fullname">Full Name</Label>
+                    <Input
+                      id="profile-fullname"
+                      value={profileForm.fullName}
+                      onChange={(e) => handleProfileChange("fullName", e.target.value)}
+                      placeholder="Enter your full name"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="profile-mobile">Mobile</Label>
+                    <Input
+                      id="profile-mobile"
+                      value={profileForm.mobile}
+                      onChange={(e) => handleProfileChange("mobile", e.target.value)}
+                      placeholder="+91 9876543210"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="profile-dob">Date of Birth</Label>
+                    <Input
+                      id="profile-dob"
+                      type="date"
+                      value={profileForm.dateOfBirth}
+                      onChange={(e) => handleProfileChange("dateOfBirth", e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="profile-nationality">Nationality</Label>
+                    <Input
+                      id="profile-nationality"
+                      value={profileForm.nationality}
+                      onChange={(e) => handleProfileChange("nationality", e.target.value)}
+                      placeholder="e.g. Indian"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="profile-address">Address</Label>
+                    <Input
+                      id="profile-address"
+                      value={profileForm.address}
+                      onChange={(e) => handleProfileChange("address", e.target.value)}
+                      placeholder="Street address"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="profile-city">City</Label>
+                    <Input
+                      id="profile-city"
+                      value={profileForm.city}
+                      onChange={(e) => handleProfileChange("city", e.target.value)}
+                      placeholder="City"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="profile-postcode">Postcode</Label>
+                    <Input
+                      id="profile-postcode"
+                      value={profileForm.postcode}
+                      onChange={(e) => handleProfileChange("postcode", e.target.value)}
+                      placeholder="Postal / ZIP code"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="profile-country">Country</Label>
+                    <Input
+                      id="profile-country"
+                      value={profileForm.country}
+                      onChange={(e) => handleProfileChange("country", e.target.value)}
+                      placeholder="Country"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Preferred Currency</Label>
+                    <Select
+                      value={profileForm.preferredCurrency}
+                      onValueChange={(value) => handleProfileChange("preferredCurrency", value)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select currency" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="USD">USD ($)</SelectItem>
+                        <SelectItem value="INR">INR (₹)</SelectItem>
+                        <SelectItem value="EUR">EUR (€)</SelectItem>
+                        <SelectItem value="GBP">GBP (£)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
-                <div className="flex">
-                  <p className="w-[9rem]">Full Name : </p>
-                  <p className="text-gray-500">{auth.user?.fullName || "-"} </p>
+                <div className="flex justify-end gap-3 pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleCancelEdit}
+                    disabled={auth.loading}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={auth.loading}>
+                    {auth.loading ? "Saving..." : "Save Changes"}
+                  </Button>
                 </div>
-                <div className="flex">
-                  <p className="w-[9rem]">Mobile : </p>
-                  <p className="text-gray-500">{auth.user?.mobile || "-"} </p>
+              </form>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div className="space-y-5">
+                  <div className="flex">
+                    <p className="w-[10rem]">Email : </p>
+                    <p className="text-gray-400">{auth.user?.email} </p>
+                  </div>
+                  <div className="flex">
+                    <p className="w-[10rem]">Full Name : </p>
+                    <p className="text-gray-400">{auth.user?.fullName || "-"} </p>
+                  </div>
+                  <div className="flex">
+                    <p className="w-[10rem]">Mobile : </p>
+                    <p className="text-gray-400">{auth.user?.mobile || "-"} </p>
+                  </div>
+                  <div className="flex">
+                    <p className="w-[10rem]">Date Of Birth : </p>
+                    <p className="text-gray-400">{auth.user?.dateOfBirth || "-"} </p>
+                  </div>
+                  <div className="flex">
+                    <p className="w-[10rem]">Nationality : </p>
+                    <p className="text-gray-400">{auth.user?.nationality || "-"} </p>
+                  </div>
                 </div>
-                <div className="flex">
-                  <p className="w-[9rem]">Role : </p>
-                  <p className="text-gray-500">{auth.user?.role || "ROLE_USER"} </p>
+                <div className="space-y-5">
+                  <div className="flex">
+                    <p className="w-[10rem]">Address : </p>
+                    <p className="text-gray-400">{auth.user?.address || "-"} </p>
+                  </div>
+                  <div className="flex">
+                    <p className="w-[10rem]">City : </p>
+                    <p className="text-gray-400">{auth.user?.city || "-"} </p>
+                  </div>
+                  <div className="flex">
+                    <p className="w-[10rem]">Postcode : </p>
+                    <p className="text-gray-400">{auth.user?.postcode || "-"} </p>
+                  </div>
+                  <div className="flex">
+                    <p className="w-[10rem]">Country : </p>
+                    <p className="text-gray-400">{auth.user?.country || "-"} </p>
+                  </div>
+                  <div className="flex">
+                    <p className="w-[10rem]">Preferred Currency : </p>
+                    <p className="text-gray-400">{auth.user?.preferredCurrency || "USD"} </p>
+                  </div>
                 </div>
               </div>
-              <div className="space-y-7">
-                <div className="flex">
-                  <p className="w-[9rem]">Account Status : </p>
-                  <p className="text-gray-500">{auth.user?.verified ? "Verified" : "Pending"} </p>
-                </div>
-                <div className="flex">
-                  <p className="w-[9rem]">2FA Status : </p>
-                  <p className="text-gray-500">{auth.user?.twoFactorAuth?.enabled ? "Enabled" : "Disabled"} </p>
-                </div>
-              </div>
-            </div>
+            )}
           </CardContent>
         </Card>
         <div className="mt-6">

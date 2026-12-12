@@ -1,6 +1,7 @@
 import axios from "axios";
 import * as actionTypes from "./ActionTypes";
 import api, { API_BASE_URL } from "@/Api/api";
+import { toast } from "@/components/ui/use-toast";
 
 export const register = (userData) => async (dispatch) => {
   dispatch({ type: actionTypes.REGISTER_REQUEST });
@@ -241,6 +242,41 @@ export const verifyResetPassowrdOTP = ({
       });
     }
   };
+};
+
+export const updateUserProfile = ({ jwt, profileData }) => async (dispatch) => {
+  dispatch({ type: actionTypes.UPDATE_USER_PROFILE_REQUEST });
+  try {
+    const response = await api.patch("/api/users/profile", profileData, {
+      headers: {
+        Authorization: `Bearer ${jwt}`,
+      },
+    });
+    dispatch({
+      type: actionTypes.UPDATE_USER_PROFILE_SUCCESS,
+      payload: response.data,
+    });
+    toast({
+      title: "Profile Updated",
+      description: "Your profile details have been saved.",
+    });
+    return response.data;
+  } catch (error) {
+    const errorMessage =
+      error.response?.data?.error ||
+      error.response?.data?.message ||
+      error.message;
+    dispatch({
+      type: actionTypes.UPDATE_USER_PROFILE_FAILURE,
+      payload: errorMessage,
+    });
+    toast({
+      variant: "destructive",
+      title: "Profile Update Failed",
+      description: errorMessage,
+    });
+    return null;
+  }
 };
 
 export const logout = () => {

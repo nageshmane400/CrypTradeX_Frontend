@@ -1,5 +1,5 @@
 import axios from "axios";
-import { FETCH_COIN_BY_ID_FAILURE, FETCH_COIN_BY_ID_REQUEST, FETCH_COIN_BY_ID_SUCCESS, FETCH_COIN_DETAILS_FAILURE, FETCH_COIN_DETAILS_REQUEST, FETCH_COIN_DETAILS_SUCCESS, FETCH_COIN_LIST_FAILURE, FETCH_COIN_LIST_REQUEST, FETCH_COIN_LIST_SUCCESS, FETCH_MARKET_CHART_FAILURE, FETCH_MARKET_CHART_REQUEST, FETCH_MARKET_CHART_SUCCESS, FETCH_TOP_50_COINS_FAILURE, FETCH_TOP_50_COINS_REQUEST, FETCH_TOP_50_COINS_SUCCESS, FETCH_TRADING_COINS_FAILURE, FETCH_TRADING_COINS_REQUEST, FETCH_TRADING_COINS_SUCCESS, SEARCH_COIN_FAILURE, SEARCH_COIN_REQUEST, SEARCH_COIN_SUCCESS } from "./ActionTypes";
+import { FETCH_COIN_BY_ID_FAILURE, FETCH_COIN_BY_ID_REQUEST, FETCH_COIN_BY_ID_SUCCESS, FETCH_COIN_DETAILS_FAILURE, FETCH_COIN_DETAILS_REQUEST, FETCH_COIN_DETAILS_SUCCESS, FETCH_COIN_LIST_FAILURE, FETCH_COIN_LIST_REQUEST, FETCH_COIN_LIST_SUCCESS, FETCH_MARKET_CHART_FAILURE, FETCH_MARKET_CHART_REQUEST, FETCH_MARKET_CHART_SUCCESS, FETCH_OHLC_CHART_FAILURE, FETCH_OHLC_CHART_REQUEST, FETCH_OHLC_CHART_SUCCESS, FETCH_TOP_50_COINS_FAILURE, FETCH_TOP_50_COINS_REQUEST, FETCH_TOP_50_COINS_SUCCESS, FETCH_TRADING_COINS_FAILURE, FETCH_TRADING_COINS_REQUEST, FETCH_TRADING_COINS_SUCCESS, SEARCH_COIN_FAILURE, SEARCH_COIN_REQUEST, SEARCH_COIN_SUCCESS } from "./ActionTypes";
 import api, { API_BASE_URL } from "@/Api/api";
 
 export const fetchCoinList = (page) => async (dispatch) => {
@@ -50,6 +50,21 @@ export const fetchCoinList = (page) => async (dispatch) => {
     } catch (error) {
       console.log("error",error)
       dispatch({ type: FETCH_MARKET_CHART_FAILURE, payload: error.message });
+    }
+  };
+
+  export const fetchOhlcChart = ({ coinId, days, jwt }) => async (dispatch) => {
+    dispatch({ type: FETCH_OHLC_CHART_REQUEST });
+    try {
+      const response = await api.get(`/coins/${coinId}/ohlc?days=${days}`, {
+        headers: {
+          Authorization: `Bearer ${jwt}`,
+        },
+      });
+      dispatch({ type: FETCH_OHLC_CHART_SUCCESS, payload: response.data });
+    } catch (error) {
+      console.log("error", error);
+      dispatch({ type: FETCH_OHLC_CHART_FAILURE, payload: error.message });
     }
   };
   

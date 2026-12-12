@@ -5,6 +5,9 @@ import {
   FETCH_MARKET_CHART_REQUEST,
   FETCH_MARKET_CHART_SUCCESS,
   FETCH_MARKET_CHART_FAILURE,
+  FETCH_OHLC_CHART_REQUEST,
+  FETCH_OHLC_CHART_SUCCESS,
+  FETCH_OHLC_CHART_FAILURE,
   FETCH_COIN_BY_ID_REQUEST,
   FETCH_COIN_BY_ID_SUCCESS,
   FETCH_COIN_BY_ID_FAILURE,
@@ -28,6 +31,7 @@ const initialState = {
   tradingCoins: [],
   searchCoinList: [],
   marketChart: { data: [], loading: false },
+  ohlcChart: { data: [], loading: false },
   coinById: null,
   coinDetails: null,
   loading: false,
@@ -48,6 +52,12 @@ const coinReducer = (state = initialState, action) => {
       return {
         ...state,
         marketChart: { loading: true, data: [] },
+        error: null,
+      };
+    case FETCH_OHLC_CHART_REQUEST:
+      return {
+        ...state,
+        ohlcChart: { loading: true, data: [] },
         error: null,
       };
     case FETCH_COIN_LIST_SUCCESS:
@@ -91,6 +101,19 @@ const coinReducer = (state = initialState, action) => {
         marketChart: { data: action.payload.prices, loading: false },
         error: null,
       };
+    case FETCH_OHLC_CHART_SUCCESS: {
+      const candles = Array.isArray(action.payload)
+        ? action.payload.map(([timestamp, open, high, low, close]) => ({
+            x: new Date(timestamp),
+            y: [open, high, low, close],
+          }))
+        : [];
+      return {
+        ...state,
+        ohlcChart: { data: candles, loading: false },
+        error: null,
+      };
+    }
     case FETCH_COIN_BY_ID_SUCCESS:
       return {
         ...state,
@@ -118,6 +141,12 @@ const coinReducer = (state = initialState, action) => {
         ...state,
         marketChart: { loading: false, data: [] },
         error: null,
+      };
+    case FETCH_OHLC_CHART_FAILURE:
+      return {
+        ...state,
+        ohlcChart: { loading: false, data: [] },
+        error: action.payload,
       };
     case FETCH_COIN_LIST_FAILURE:
     case SEARCH_COIN_FAILURE:

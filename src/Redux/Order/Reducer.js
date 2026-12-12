@@ -12,16 +12,33 @@ const orderReducer = (state = initialState, action) => {
     case types.PAY_ORDER_REQUEST:
     case types.GET_ORDER_REQUEST:
     case types.GET_ALL_ORDERS_REQUEST:
+    case types.CANCEL_ORDER_REQUEST:
       return {
         ...state,
         loading: true,
         error: null,
       };
     case types.PAY_ORDER_SUCCESS:
+      return {
+        ...state,
+        order: action.payload,
+        orders: [action.payload, ...state.orders.filter((o) => o.id !== action.payload.id)],
+        loading: false,
+        error: null,
+      };
     case types.GET_ORDER_SUCCESS:
       return {
         ...state,
         order: action.payload,
+        loading: false,
+        error: null,
+      };
+    case types.CANCEL_ORDER_SUCCESS:
+      return {
+        ...state,
+        orders: state.orders.map((item) =>
+          item.id === action.payload.id ? action.payload : item
+        ),
         loading: false,
         error: null,
       };
@@ -35,6 +52,7 @@ const orderReducer = (state = initialState, action) => {
     case types.PAY_ORDER_FAILURE:
     case types.GET_ORDER_FAILURE:
     case types.GET_ALL_ORDERS_FAILURE:
+    case types.CANCEL_ORDER_FAILURE:
       return {
         ...state,
         loading: false,

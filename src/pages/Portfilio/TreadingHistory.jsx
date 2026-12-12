@@ -24,6 +24,7 @@ import { Avatar, AvatarImage } from "@/components/ui/avatar";
 import { getAllOrdersForUser } from "@/Redux/Order/Action";
 import { calculateProfite } from "@/Util/calculateProfite";
 import { readableDate } from "@/Util/readableDate";
+import { Badge } from "@/components/ui/badge";
 
 const TreadingHistory = () => {
   const dispatch = useDispatch();
@@ -51,7 +52,9 @@ const TreadingHistory = () => {
             <TableHead>Buy Price</TableHead>
             <TableHead>Selling Price</TableHead>
             <TableHead>Order Type</TableHead>
-            <TableHead>Profite/Loss</TableHead>
+            <TableHead>Execution</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead>Profit/Loss</TableHead>
             <TableHead className="text-right">VALUE</TableHead>
           </TableRow>
         </TableHeader>
@@ -76,14 +79,32 @@ const TreadingHistory = () => {
               </TableCell>
 
               <TableCell>${item.orderItem.buyPrice}</TableCell>
-              <TableCell>{"$" + item.orderItem.sellPrice || "-"}</TableCell>
+              <TableCell>{item.orderItem.sellPrice ? `$${item.orderItem.sellPrice}` : "-"}</TableCell>
               <TableCell>{item.orderType}</TableCell>
+              <TableCell>
+                <Badge variant="outline">
+                  {(item.executionType || "MARKET").replace("_", "-")}
+                </Badge>
+              </TableCell>
+              <TableCell>
+                <Badge
+                  className={
+                    item.status === "SUCCESS"
+                      ? "bg-green-600 text-white"
+                      : item.status === "PENDING"
+                      ? "bg-amber-500 text-white"
+                      : "bg-red-600 text-white"
+                  }
+                >
+                  {item.status}
+                </Badge>
+              </TableCell>
               <TableCell
                 className={`${
                   calculateProfite(item) < 0 ? "text-red-600" : ""
                 }`}
               >
-                {item.orderType == "SELL" ? calculateProfite(item) : "-"}
+                {item.orderType == "SELL" && item.status === "SUCCESS" ? calculateProfite(item) : "-"}
               </TableCell>
               <TableCell className="text-right">${item.price}</TableCell>
               {/*  */}

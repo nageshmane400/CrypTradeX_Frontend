@@ -1,6 +1,6 @@
 import api from '@/Api/api';
 import { toast } from '@/components/ui/use-toast';
-import { getAssetDetails } from '../Assets/Action';
+import { getAssetDetails, getUserAssets } from '../Assets/Action';
 import { getUserWallet } from '../Wallet/Action';
 import * as types from './ActionTypes';
 
@@ -21,12 +21,20 @@ export const payOrder = ({ jwt, orderData, amount }) => async (dispatch) => {
       amount
     });
     dispatch(getUserWallet(jwt));
+    dispatch(getAllOrdersForUser({ jwt }));
     if (orderData?.coinId) {
       dispatch(getAssetDetails({ coinId: orderData.coinId, jwt }));
     }
+    const isPending = response.data?.status === 'PENDING';
+    const execType = response.data?.executionType || orderData?.executionType || 'MARKET';
+    const symbol = response.data?.orderItem?.coin?.symbol?.toUpperCase() || orderData?.coinId;
     toast({
-      title: `${orderData?.orderType || 'Trade'} Order Successful`,
-      description: `${orderData?.quantity} ${response.data?.orderItem?.coin?.symbol?.toUpperCase() || orderData?.coinId} ($${response.data?.price ?? amount})`,
+      title: isPending
+        ? `${execType.replace('_', '-')} ${orderData?.orderType || 'Trade'} Order Placed`
+        : `${orderData?.orderType || 'Trade'} Order Successful`,
+      description: isPending
+        ? `Open order for ${orderData?.quantity} ${symbol} at target $${response.data?.targetPrice ?? orderData?.targetPrice}`
+        : `${orderData?.quantity} ${symbol} ($${response.data?.price ?? amount})`,
     });
   } catch (error) {
     const errorMessage =
@@ -41,6 +49,44 @@ export const payOrder = ({ jwt, orderData, amount }) => async (dispatch) => {
     toast({
       variant: 'destructive',
       title: 'Trade Failed',
+      description: errorMessage,
+    });
+  }
+};
+
+export const cancelOrder = ({ jwt, orderId }) => async (dispatch) => {
+  dispatch({ type: types.CANCEL_ORDER_REQUEST });
+
+  try {
+    const response = await api.patch(`/api/orders/${orderId}/cancel`, {}, {
+      headers: {
+        Authorization: `Bearer ${jwt}`,
+      },
+    });
+
+    dispatch({
+      type: types.CANCEL_ORDER_SUCCESS,
+      payload: response.data,
+    });
+    dispatch(getUserWallet(jwt));
+    dispatch(getUserAssets(jwt));
+    toast({
+      title: 'Order Cancelled',
+      description: `Order #${orderId} has been cancelled and reserved funds/assets released.`,
+    });
+  } catch (error) {
+    const errorMessage =
+      error.response?.data?.error ||
+      error.response?.data?.message ||
+      error.message ||
+      'Cancel failed';
+    dispatch({
+      type: types.CANCEL_ORDER_FAILURE,
+      error: errorMessage,
+    });
+    toast({
+      variant: 'destructive',
+      title: 'Cancel Failed',
       description: errorMessage,
     });
   }

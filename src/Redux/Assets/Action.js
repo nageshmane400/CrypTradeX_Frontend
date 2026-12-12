@@ -68,3 +68,24 @@ export const getUserAssets = (jwt) => async (dispatch) => {
     });
   }
 };
+
+export const getPortfolioAnalytics = (jwt) => async (dispatch) => {
+  dispatch({ type: types.GET_PORTFOLIO_ANALYTICS_REQUEST });
+
+  try {
+    const response = await api.get("/api/assets/analytics", {
+      headers: {
+        Authorization: `Bearer ${jwt}`,
+      },
+    });
+    dispatch({
+      type: types.GET_PORTFOLIO_ANALYTICS_SUCCESS,
+      payload: response.data,
+    });
+  } catch (error) {
+    dispatch({
+      type: types.GET_PORTFOLIO_ANALYTICS_FAILURE,
+      error: error.message,
+    });
+  }
+};

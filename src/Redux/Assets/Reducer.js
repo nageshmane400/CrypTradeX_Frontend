@@ -3,6 +3,7 @@ import * as types from './ActionTypes';
 const initialState = {
   asset: null,
   userAssets: [],
+  analytics: null,
   loading: false,
   error: null,
   assetDetails:null,
@@ -13,6 +14,7 @@ const assetReducer = (state = initialState, action) => {
     case types.GET_ASSET_REQUEST:
     case types.GET_ASSET_DETAILS_REQUEST:
     case types.GET_USER_ASSETS_REQUEST:
+    case types.GET_PORTFOLIO_ANALYTICS_REQUEST:
       return {
         ...state,
         loading: true,
@@ -39,9 +41,17 @@ const assetReducer = (state = initialState, action) => {
         loading: false,
         error: null,
       };
+    case types.GET_PORTFOLIO_ANALYTICS_SUCCESS:
+      return {
+        ...state,
+        analytics: action.payload,
+        loading: false,
+        error: null,
+      };
     case types.GET_ASSET_FAILURE:
     case types.GET_ASSET_DETAILS_FAILURE:
     case types.GET_USER_ASSETS_FAILURE:
+    case types.GET_PORTFOLIO_ANALYTICS_FAILURE:
       return {
         ...state,
         loading: false,

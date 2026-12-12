@@ -55,13 +55,61 @@ import {
 // Import SideBar component
 import SideBar from "../SideBar/SideBar";
 import { fetchCoinDetails } from "@/Redux/Coin/Action";
+import {
+  getNotifications,
+  markAllNotificationsAsRead,
+  markNotificationAsRead,
+} from "@/Redux/Notification/Action";
+import { readableTimestamp } from "@/Util/readbaleTimestamp";
+
+const NOTIFICATION_ROUTES = {
+  ORDER: "/activity",
+  WITHDRAWAL: "/withdrawal",
+  DEPOSIT: "/wallet",
+  WALLET_TRANSFER: "/wallet",
+};
 
 const Navbar = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const { auth } = useSelector((store) => store);
+  const { auth, notification, order, wallet } = useSelector((store) => store);
   const [scrolled, setScrolled] = useState(false);
-  const [notifications, setNotifications] = useState(3); // Example notification count
+
+  const notifications = notification?.notifications || [];
+  const unreadCount = notification?.unreadCount || 0;
+  const jwt = auth?.jwt || localStorage.getItem("jwt");
+
+  useEffect(() => {
+    if (!auth?.user || !jwt) return;
+
+    dispatch(getNotifications(jwt));
+    const intervalId = setInterval(() => {
+      dispatch(getNotifications(jwt));
+    }, 20000);
+
+    return () => clearInterval(intervalId);
+  }, [auth?.user, jwt, dispatch]);
+
+  useEffect(() => {
+    if (!auth?.user || !jwt) return;
+    dispatch(getNotifications(jwt));
+  }, [order?.order, wallet?.userWallet, auth?.user, jwt, dispatch]);
+
+  const handleNotificationClick = (item) => {
+    if (!item.read && jwt) {
+      dispatch(markNotificationAsRead({ jwt, id: item.id }));
+    }
+    const targetRoute = NOTIFICATION_ROUTES[item.type];
+    if (targetRoute) {
+      navigate(targetRoute);
+    }
+  };
+
+  const handleMarkAllRead = () => {
+    if (unreadCount > 0 && jwt) {
+      dispatch(markAllNotificationsAsRead(jwt));
+    }
+  };
 
   // Listen for scroll to add glass effect
   useEffect(() => {
@@ -211,23 +259,94 @@ const Navbar = () => {
           </Badge>
 
           {/* Notifications */}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="ghost" className="rounded-full relative hover:bg-primary/10" size="icon">
-                <BellIcon className="h-5 w-5" />
-                {notifications > 0 && (
-                  <motion.span
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    className="absolute top-1 right-1 bg-red-500 text-white text-xs rounded-full h-4 w-4 flex items-center justify-center"
-                  >
-                    {notifications}
-                  </motion.span>
-                )}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Notifications</TooltipContent>
-          </Tooltip>
+          {auth?.user && (
+            <DropdownMenu>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      className="rounded-full relative hover:bg-primary/10"
+                      size="icon"
+                      aria-label="Notifications"
+                    >
+                      <BellIcon className="h-5 w-5" />
+                      {unreadCount > 0 && (
+                        <motion.span
+                          initial={{ scale: 0 }}
+                          animate={{ scale: 1 }}
+                          className="absolute top-1 right-1 bg-red-500 text-white text-[10px] font-semibold rounded-full h-4 min-w-4 px-1 flex items-center justify-center"
+                        >
+                          {unreadCount > 9 ? "9+" : unreadCount}
+                        </motion.span>
+                      )}
+                    </Button>
+                  </DropdownMenuTrigger>
+                </TooltipTrigger>
+                <TooltipContent>Notifications</TooltipContent>
+              </Tooltip>
+
+              <DropdownMenuContent
+                align="end"
+                className="w-80 bg-popover border border-border rounded-xl p-0 shadow-xl overflow-hidden"
+              >
+                <div className="flex items-center justify-between px-4 py-3 border-b border-border/60">
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-sm">Notifications</span>
+                    {unreadCount > 0 && (
+                      <span className="text-xs px-1.5 py-0.5 rounded-full bg-primary/15 text-primary font-medium">
+                        {unreadCount} new
+                      </span>
+                    )}
+                  </div>
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleMarkAllRead}
+                      className="text-xs text-primary hover:underline font-medium cursor-pointer"
+                    >
+                      Mark all read
+                    </button>
+                  )}
+                </div>
+
+                <div className="max-h-80 overflow-y-auto divide-y divide-border/40">
+                  {notifications.length === 0 ? (
+                    <div className="px-4 py-8 text-center text-sm text-muted-foreground">
+                      No notifications yet. Order fills, deposits, transfers, and withdrawals will appear here.
+                    </div>
+                  ) : (
+                    notifications.map((item) => (
+                      <DropdownMenuItem
+                        key={item.id}
+                        onClick={() => handleNotificationClick(item)}
+                        className={`flex flex-col items-start gap-1 px-4 py-3 rounded-none cursor-pointer focus:bg-accent/60 ${
+                          !item.read ? "bg-primary/5" : ""
+                        }`}
+                      >
+                        <div className="flex items-center justify-between w-full gap-2">
+                          <span className="text-sm font-medium text-foreground flex items-center gap-2">
+                            {!item.read && (
+                              <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
+                            )}
+                            {item.title}
+                          </span>
+                          {item.createdAt && (
+                            <span className="text-[11px] text-muted-foreground shrink-0">
+                              {readableTimestamp(item.createdAt)?.date}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground line-clamp-2">
+                          {item.message}
+                        </p>
+                      </DropdownMenuItem>
+                    ))
+                  )}
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
 
           {/* User Profile */}
           <DropdownMenu>
